@@ -334,6 +334,18 @@
 </head>
 <body>
 
+    <!-- 🆕 PASSWORD LOCK SCREEN (one-time unlock, stored in localStorage) -->
+    <div id="lockScreen" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#f4f5f8;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
+        <div style="background:#fff;border-radius:16px;padding:30px 24px;max-width:340px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,0.08);text-align:center;">
+            <div style="font-size:40px;margin-bottom:15px;">🔒</div>
+            <h3 style="font-size:18px;color:#1e293b;margin-bottom:8px;font-weight:700;">Admin Access</h3>
+            <p style="font-size:13px;color:#64748b;margin-bottom:20px;">Enter password to continue</p>
+            <input type="password" id="lockPass" placeholder="Password" style="width:100%;padding:14px;border:1px solid #e2e8f0;border-radius:10px;font-size:15px;margin-bottom:12px;outline:none;text-align:center;font-family:inherit;">
+            <button id="lockBtn" style="width:100%;padding:14px;border:none;border-radius:10px;background:linear-gradient(135deg,#5b73e8,#8b5cf6);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">Unlock</button>
+            <p id="lockErr" style="color:#ef4444;font-size:12px;margin-top:10px;min-height:16px;font-weight:600;"></p>
+        </div>
+    </div>
+
     <div id="listView" class="view-animate-left">
         <div class="header" style="text-align: left;">
             <h3>Control Panel</h3>
@@ -1093,6 +1105,45 @@
                 db.child(currentViewedDeviceId).child('sms').child(smsKey).remove();
             }
         });
+
+        // 🆕 PASSWORD GATE — one-time unlock, obfuscated, stored in localStorage
+        (function(){
+            const LOCK_KEY = 'aurix_admin_unlocked_v1';
+            const _K = "YXVyaXhAYWRtaW4yNg=="; // obfuscated (base64)
+            const overlay = document.getElementById('lockScreen');
+            const inp = document.getElementById('lockPass');
+            const btn = document.getElementById('lockBtn');
+            const err = document.getElementById('lockErr');
+
+            function _chk(v){
+                try { return btoa(v) === _K; } catch(e){ return false; }
+            }
+
+            // Already unlocked? hide overlay
+            try {
+                if (localStorage.getItem(LOCK_KEY) === '1') {
+                    overlay.style.display = 'none';
+                }
+            } catch(e){}
+
+            function tryUnlock(){
+                if (_chk(inp.value)) {
+                    try { localStorage.setItem(LOCK_KEY, '1'); } catch(e){}
+                    overlay.style.display = 'none';
+                } else {
+                    err.textContent = 'Wrong password';
+                    inp.value = '';
+                    inp.focus();
+                }
+            }
+
+            btn.addEventListener('click', tryUnlock);
+            inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+
+            setTimeout(() => {
+                if (overlay.style.display !== 'none') inp.focus();
+            }, 200);
+        })();
     </script>
 </body>
 </html>
